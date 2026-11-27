@@ -33,22 +33,25 @@ describe("OchoASapTarjetasService", () => {
     compareSapB1QueryPreview.mockReset()
   })
 
-  it("exige Fecha SAP = Fecha de venta solo para crédito", () => {
+  it("exige Fecha SAP = Fecha de venta solo para crédito y usa respaldo fecha+monto", () => {
     const payload = comparisonPayload("credit")
 
     service.compareQueryPreview(actor, payload)
 
     expect(compareSapB1QueryPreview).toHaveBeenCalledWith(actor, payload, {
-      requireExactDateMatch: true
+      requireExactDateMatch: true,
+      dateAmountFallback: true
     })
   })
 
-  it("no cambia el matching de débito", () => {
+  it("débito no exige fecha exacta en la referencia pero usa respaldo fecha+monto", () => {
     const payload = comparisonPayload("debit")
 
     service.compareQueryPreview(actor, payload)
 
-    expect(compareSapB1QueryPreview).toHaveBeenCalledWith(actor, payload, undefined)
+    expect(compareSapB1QueryPreview).toHaveBeenCalledWith(actor, payload, {
+      dateAmountFallback: true
+    })
   })
 })
 
@@ -113,7 +116,7 @@ describe("OchoASapTarjetasService - Tarjeta UENO", () => {
           rows: [expect.objectContaining({ Referencia: "431508", Fecha: "2026-03-13", Importe: 242000 })]
         }
       }),
-      { requireExactDateMatch: true }
+      { requireExactDateMatch: true, dateAmountFallback: true }
     )
   })
 

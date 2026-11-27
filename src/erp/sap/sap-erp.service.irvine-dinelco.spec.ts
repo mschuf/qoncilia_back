@@ -421,6 +421,26 @@ describe("depositos Dinelco de Irvine", () => {
       expect(result.matches).toHaveLength(0)
     })
 
+    // Pago Tarjeta OCHO_A: sin referencia, cruza por Fecha de venta + importe exactos.
+    it.each([["OCHO_A", 1], ["FG_TARJETA_QA", 0]] as const)(
+      "respaldo fecha+monto para %s devuelve %s coincidencias",
+      async (companyCode, expected) => {
+        const request = comparison()
+        request.bank.rows[0].Fecha = "2026-09-17"
+        const result = await service().compareSapB1QueryPreview(
+          { ...actor, companyCode },
+          { ...request, referenceMatchMode: "like", strictReferenceAmountMatch: true },
+          { requireExactDateMatch: true, dateAmountFallback: true }
+        )
+        expect(result.matches).toHaveLength(expected)
+        if (expected) {
+          expect(result.matches[0]).toMatchObject({
+            matchReason: "date_amount", column1Match: false, dateDifferenceDays: 0
+          })
+        }
+      }
+    )
+
     it("rechaza la fachada Dinelco para otras empresas", async () => {
       const instance = service()
       await expect(instance.compareIrvineDinelcoQueryPreview({

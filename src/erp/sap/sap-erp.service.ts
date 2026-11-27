@@ -168,8 +168,9 @@ type SapB1MatchColumns = {
 
 type SapB1ComparisonOptions = {
   allowGroupedSystemMatches?: boolean;
-  // Solamente la fachada Dinelco de Irvine habilita el respaldo por fecha/monto.
-  irvineDinelcoDateAmountFallback?: boolean;
+  // Solamente las fachadas Dinelco de Irvine y Pago Tarjeta de OCHO_A habilitan
+  // el respaldo por fecha/monto para filas sin coincidencia de referencia.
+  dateAmountFallback?: boolean;
   // Solamente la fachada de Pago Credito FG_TARJETA_QA puede habilitarlo.
   fgCreditCardTransactionFallback?: boolean;
   // Solamente la fachada de Pago Credito OCHO_A puede exigir igualdad exacta
@@ -488,9 +489,9 @@ export class SapErpService {
     const strictReferenceAmountMatch =
       payload.strictReferenceAmountMatch === true;
     const requireExactDateMatch = options?.requireExactDateMatch === true;
-    const useIrvineDinelcoDateAmountFallback =
-      options?.irvineDinelcoDateAmountFallback === true &&
-      actor.companyCode.trim().toUpperCase() === "IRVINE";
+    const useDateAmountFallback =
+      options?.dateAmountFallback === true &&
+      ["IRVINE", "OCHO_A"].includes(actor.companyCode.trim().toUpperCase());
     const useFgCreditCardTransactionFallback =
       options?.fgCreditCardTransactionFallback === true &&
       actor.companyCode.trim().toUpperCase() === "FG_TARJETA_QA";
@@ -561,7 +562,7 @@ export class SapErpService {
       matches = [...matches, ...fallbackMatches];
     }
 
-    if (useIrvineDinelcoDateAmountFallback) {
+    if (useDateAmountFallback) {
       const matchedBankRowIds = new Set(
         matches.map((match) => match.bankRow.rowId),
       );
@@ -570,7 +571,7 @@ export class SapErpService {
       );
       matches = [
         ...matches,
-        ...this.calculateIrvineDinelcoDateAmountFallbackMatches(
+        ...this.calculateDateAmountFallbackMatches(
           systemRows.filter((row) => !matchedSystemRowIds.has(row.rowId)),
           bankRows.filter((row) => !matchedBankRowIds.has(row.rowId)),
           matchColumns,
@@ -1086,7 +1087,7 @@ export class SapErpService {
         strictReferenceAmountMatch: true,
         groupSystemMatches: false,
       },
-      { irvineDinelcoDateAmountFallback: true },
+      { dateAmountFallback: true },
     );
   }
 
@@ -1705,11 +1706,11 @@ export class SapErpService {
     return matches;
   }
 
-  // Dinelco conserva primero los cruces por referencia e importe. Solo las
-  // filas pendientes pueden cruzarse por fecha de venta e importe bruto exactos.
-  // Si se repite ese par, un error de un caracter en la referencia identifica
-  // el voucher antes de evaluar la unicidad de las filas restantes.
-  private calculateIrvineDinelcoDateAmountFallbackMatches(
+  // Dinelco y Pago Tarjeta OCHO_A conservan primero los cruces por referencia e
+  // importe. Solo las filas pendientes pueden cruzarse por fecha de venta e
+  // importe bruto exactos. Si se repite ese par, un error de un caracter en la
+  // referencia identifica el voucher antes de evaluar la unicidad del resto.
+  private calculateDateAmountFallbackMatches(
     systemRows: ConciliationPreviewRow[],
     bankRows: ConciliationPreviewRow[],
     columns: SapB1MatchColumns,

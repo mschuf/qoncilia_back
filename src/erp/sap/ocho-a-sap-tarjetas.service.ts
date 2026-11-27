@@ -49,13 +49,14 @@ export class OchoASapTarjetasService {
   compareQueryPreview(actor: AuthUser, payload: CompareSapB1QueryPreviewDto) {
     this.ensureOchoA(actor)
     // Solo Crédito OCHO_A compara Fecha SAP contra Fecha de venta del CSV con
-    // igualdad exacta. Débito conserva su comportamiento actual.
+    // igualdad exacta. Débito y Crédito cruzan las filas sin referencia por
+    // Fecha de venta + importe exactos, solo cuando el par es unico.
     return this.sapErpService.compareSapB1QueryPreview(
       actor,
       payload,
       payload.cardPaymentKind === "credit"
-        ? { requireExactDateMatch: true }
-        : undefined
+        ? { requireExactDateMatch: true, dateAmountFallback: true }
+        : { dateAmountFallback: true }
     )
   }
 
@@ -163,7 +164,7 @@ export class OchoASapTarjetasService {
         strictReferenceAmountMatch: true,
         groupSystemMatches: false
       },
-      { requireExactDateMatch: true }
+      { requireExactDateMatch: true, dateAmountFallback: true }
     )
   }
 
