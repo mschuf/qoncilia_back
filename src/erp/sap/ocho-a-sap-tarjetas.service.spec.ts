@@ -40,7 +40,8 @@ describe("OchoASapTarjetasService", () => {
 
     expect(compareSapB1QueryPreview).toHaveBeenCalledWith(actor, payload, {
       requireExactDateMatch: true,
-      dateAmountFallback: true
+      dateAmountFallback: true,
+      dateAmountFallbackPairRepeated: true
     })
   })
 
@@ -50,7 +51,8 @@ describe("OchoASapTarjetasService", () => {
     service.compareQueryPreview(actor, payload)
 
     expect(compareSapB1QueryPreview).toHaveBeenCalledWith(actor, payload, {
-      dateAmountFallback: true
+      dateAmountFallback: true,
+      dateAmountFallbackPairRepeated: true
     })
   })
 })
@@ -116,7 +118,7 @@ describe("OchoASapTarjetasService - Tarjeta UENO", () => {
           rows: [expect.objectContaining({ Referencia: "431508", Fecha: "2026-03-13", Importe: 242000 })]
         }
       }),
-      { requireExactDateMatch: true, dateAmountFallback: true }
+      { requireExactDateMatch: true, dateAmountFallback: true, dateAmountFallbackPairRepeated: true }
     )
   })
 

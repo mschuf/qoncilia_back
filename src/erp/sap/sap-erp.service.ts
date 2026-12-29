@@ -171,6 +171,9 @@ type SapB1ComparisonOptions = {
   // Solamente las fachadas Dinelco de Irvine y Pago Tarjeta de OCHO_A habilitan
   // el respaldo por fecha/monto para filas sin coincidencia de referencia.
   dateAmountFallback?: boolean;
+  // Solo OCHO_A: si el par fecha+monto se repite, cruza las filas libres una a
+  // una en vez de dejarlas para seleccion manual (Irvine conserva la unicidad).
+  dateAmountFallbackPairRepeated?: boolean;
   // Solamente la fachada de Pago Credito FG_TARJETA_QA puede habilitarlo.
   fgCreditCardTransactionFallback?: boolean;
   // Solamente la fachada de Pago Credito OCHO_A puede exigir igualdad exacta
@@ -492,6 +495,10 @@ export class SapErpService {
     const useDateAmountFallback =
       options?.dateAmountFallback === true &&
       ["IRVINE", "OCHO_A"].includes(actor.companyCode.trim().toUpperCase());
+    const pairRepeatedDateAmount =
+      useDateAmountFallback &&
+      options?.dateAmountFallbackPairRepeated === true &&
+      actor.companyCode.trim().toUpperCase() === "OCHO_A";
     const useFgCreditCardTransactionFallback =
       options?.fgCreditCardTransactionFallback === true &&
       actor.companyCode.trim().toUpperCase() === "FG_TARJETA_QA";
@@ -575,6 +582,7 @@ export class SapErpService {
           systemRows.filter((row) => !matchedSystemRowIds.has(row.rowId)),
           bankRows.filter((row) => !matchedBankRowIds.has(row.rowId)),
           matchColumns,
+          pairRepeatedDateAmount,
         ),
       ];
     }
@@ -1714,6 +1722,7 @@ export class SapErpService {
     systemRows: ConciliationPreviewRow[],
     bankRows: ConciliationPreviewRow[],
     columns: SapB1MatchColumns,
+    pairRepeated = false,
   ): PublicSapB1SmartMatch[] {
     if (!columns.date || !(columns.amount || columns.debit || columns.credit))
       return [];
@@ -1807,8 +1816,15 @@ export class SapErpService {
       const remainingBankRows = bankGroup.filter(
         (row) => !usedBankRows.has(row.rowId),
       );
-      if (remainingSystemRows.length === 1 && remainingBankRows.length === 1) {
-        registerMatch(remainingSystemRows[0], remainingBankRows[0]);
+      // Con pairRepeated los vouchers sobrantes son intercambiables (misma fecha
+      // e importe): se cruzan en el orden recibido.
+      const pairCount = pairRepeated
+        ? Math.min(remainingSystemRows.length, remainingBankRows.length)
+        : remainingSystemRows.length === 1 && remainingBankRows.length === 1
+          ? 1
+          : 0;
+      for (let index = 0; index < pairCount; index += 1) {
+        registerMatch(remainingSystemRows[index], remainingBankRows[index]);
       }
     }
     return matches;

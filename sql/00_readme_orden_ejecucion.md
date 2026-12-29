@@ -92,3 +92,7 @@ La base confirmada para esta migracion es `QONCILIA_BACK`. Los SQL de escritura 
 ### UENO para OCHO_A
 
 `70_seed_ocho_a_ueno_layout_and_card_payment.sql` (manual, atomico e idempotente, solo OCHO_A): crea la plantilla local `OCHO_A UENO vs SAP B1` (funciona con el backend actual) en el banco de la cuenta `6192000372 GS CA` (Cuenta Mayor `1112801010`) para el extracto UENO (hoja `Reporte 1`, datos desde fila 2, Nro. de Comprobante = referencia, Importe Debito/Credito en modo `debit_credit`). No desactiva ni modifica plantillas existentes: si el banco ya tiene otra plantilla activa, aborta. La pestana `Tarjeta UENO` (`/pago-tarjeta-8a/ueno`) no necesita datos nuevos: reutiliza `card_payment_ocho_a`, la ERP `SAP_TARJETAS` de OCHO_A y la cuenta de comision del `65`; el script solo verifica esos requisitos.
+
+### Referencia 2 en conciliacion bancaria FG
+
+`71_add_fg_sap_b1_reference_2.sql` (manual, atomico, solo `5629621`): agrega `OJDT.Ref2` como `Referencia2` al query del sistema `SAP_B1` de produccion. Conserva `Referencia` = `JDT1.Ref2`, porque FG produccion sigue en la pantalla estandar y su matching solo lee esa columna. Aborta si el query fue editado o si ya se aplico.

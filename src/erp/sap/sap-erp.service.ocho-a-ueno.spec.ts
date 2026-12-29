@@ -59,4 +59,18 @@ describe("matching Tarjeta UENO de OCHO_A", () => {
     expect(result.matches).toEqual([])
     expect(result.metrics.unmatchedBank).toBe(2)
   })
+
+  it("sin referencia cruza por Fecha de venta + Monto bruto aunque SAP repita el par", async () => {
+    const result = await compare([
+      { AbsId: 1, Referencia: "999001", Fecha: "2026-03-13", Importe: "242000" },
+      { AbsId: 2, Referencia: "999002", Fecha: "2026-03-13", Importe: "242000" },
+      { AbsId: 3, Referencia: "547217", Fecha: "2026-03-13", Importe: "150000" }
+    ])
+
+    expect(result.matches).toHaveLength(2)
+    const fallback = result.matches.find((match) => match.matchReason === "date_amount")
+    expect(fallback?.bankRow.values["Código de autorización"]).toBe("431508")
+    expect(fallback?.systemRow.values.AbsId).toBe("1")
+    expect(result.metrics.unmatchedSystem).toBe(1)
+  })
 })

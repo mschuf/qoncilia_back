@@ -19,6 +19,8 @@ type SapTarjetasUploadFile = {
 
 const UENO_DEFAULT_JOURNAL_REMARKS = "COMPRA P.O.S UENO"
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+// Si no cruza por referencia: Fecha de venta = Fecha SAP + importe, aunque el par se repita.
+const DATE_AMOUNT_FALLBACK = { dateAmountFallback: true, dateAmountFallbackPairRepeated: true }
 
 // Punto de extension exclusivo de OCHO_A. Inicialmente delega al flujo que ya
 // esta validado; las reglas futuras de 8A se implementan aqui sin modificar el
@@ -50,13 +52,13 @@ export class OchoASapTarjetasService {
     this.ensureOchoA(actor)
     // Solo Crédito OCHO_A compara Fecha SAP contra Fecha de venta del CSV con
     // igualdad exacta. Débito y Crédito cruzan las filas sin referencia por
-    // Fecha de venta + importe exactos, solo cuando el par es unico.
+    // Fecha de venta + importe exactos, aunque el par se repita.
     return this.sapErpService.compareSapB1QueryPreview(
       actor,
       payload,
       payload.cardPaymentKind === "credit"
-        ? { requireExactDateMatch: true, dateAmountFallback: true }
-        : { dateAmountFallback: true }
+        ? { requireExactDateMatch: true, ...DATE_AMOUNT_FALLBACK }
+        : DATE_AMOUNT_FALLBACK
     )
   }
 
@@ -164,7 +166,7 @@ export class OchoASapTarjetasService {
         strictReferenceAmountMatch: true,
         groupSystemMatches: false
       },
-      { requireExactDateMatch: true, dateAmountFallback: true }
+      { requireExactDateMatch: true, ...DATE_AMOUNT_FALLBACK }
     )
   }
 
